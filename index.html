@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Cuenta · Marcador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: noisy tapas bar, friendly and fast, one thumb on a phone
+   IDEA: the bar's chalkboard (pizarra) where the bill is scrawled
+   PICTURE: the bill total chalked huge, with the diners' faces lined up below it
+   COLOUR and TYPE: slate green board, chalk white, mustard accent, tomato red for danger; Kalam chalk + Nunito
+   LAYOUT: single column, bill on top, players grid, sticky pay bar */
+:root{color-scheme:dark;--bg:#1f2b26;--board:#263630;--line:#3b5049;--ink:#f3efe4;--dim:#a9b8b0;--mus:#f2b632;--red:#ff5a4a;--amb:#ff9f40}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.chalk{font-family:Kalam,"Comic Sans MS",cursive}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px}
+input{background:#16201c;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:17px;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:12px 12px 120px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand h1{margin:0;font-size:40px;line-height:1.05;color:var(--mus)}
+.brand small{color:var(--dim)}
+.card{background:var(--board);border:2px solid var(--line);border-radius:22px;padding:18px}
+.lbl{display:block;font-weight:800;margin:0 0 6px;color:var(--dim);font-size:14px}
+.row{display:flex;gap:10px}
+.btn{background:var(--mus);color:#1d1a10;font-weight:800;padding:0 20px}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--ink);font-weight:700;padding:0 16px}
+.plist{list-style:none;margin:16px 0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;gap:10px;background:#1a2521;border-radius:14px;padding:6px 6px 6px 14px}
+.plist li span{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist li button{min-height:40px;width:40px;background:transparent;color:var(--dim);font-size:20px}
+.hint{color:var(--dim);font-size:14px;margin:8px 0 0}
+.start{width:100%;margin-top:18px;font-size:19px}
+.start:disabled{opacity:.4;cursor:not-allowed}
+</style>
+<main class="wrap" id="setup">
+  <div class="brand"><h1 class="chalk">La Cuenta</h1><small>marcador</small></div>
+  <div class="card">
+    <label class="lbl" for="pname">Jugadores</label>
+    <form class="row" id="addForm">
+      <input id="pname" placeholder="Nombre" maxlength="14" autocomplete="off">
+      <button class="btn" type="submit" aria-label="Añadir jugador">Añadir</button>
+    </form>
+    <ul class="plist" id="plist"></ul>
+    <p class="hint" id="pcount">Añade de 3 a 8 jugadores.</p>
+    <label class="lbl" for="startMoney" style="margin-top:18px">Dinero inicial (€)</label>
+    <input id="startMoney" type="number" inputmode="numeric" min="1" step="10" value="1000">
+    <p class="hint">Se ajusta solo según el reglamento (900 € con 3, +100 € por jugador). Puedes cambiarlo.</p>
+    <button class="btn start" id="startBtn" disabled>Empezar partida</button>
+  </div>
+</main>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.top b{color:var(--dim);font-weight:700}
+.top button{min-height:40px;font-size:14px}
+.bill{background:var(--board);border:2px solid var(--line);border-radius:18px;padding:10px 12px 12px;position:relative;box-shadow:inset 0 0 60px rgba(0,0,0,.25)}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.total{font-size:clamp(34px,10vw,48px);line-height:1;color:var(--ink);margin:0 0 8px;text-shadow:0 0 1px #fff8,0 2px 0 #0004;white-space:nowrap}
+.total small{font-size:.5em;color:var(--dim)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.grid2 .lbl{font-size:12px;margin-bottom:3px}
+.grid2 input{padding:8px 10px;height:52px}
+.wine{display:flex;align-items:stretch;height:52px;background:#16201c;border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.wine .n{flex:1;display:flex;flex-direction:column;justify-content:center;padding-left:10px;font-weight:800;font-size:18px;line-height:1.1}
+.wine .n small{font-size:12px;color:var(--dim);font-weight:700}
+.ud{display:flex;flex-direction:column;flex:none;border-left:2px solid var(--line)}
+.ud button{flex:1;min-height:0;width:46px;border-radius:0;background:#1a2521;font-size:13px;line-height:1}
+.ud button+button{border-top:2px solid var(--line)}
+.ud button:disabled{opacity:.35}
+.note{font-size:11px;color:var(--dim);margin:6px 0 0;line-height:1.3}
+.seg{display:flex;background:#16201c;border:2px solid var(--line);border-radius:12px;padding:2px}
+.seg button{min-height:32px;padding:0 12px;border-radius:9px;background:transparent;color:var(--dim);font-size:13px;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--mus);color:#1d1a10}
+.sum{height:52px;background:#16201c;border:2px solid var(--line);border-radius:14px;display:flex;flex-direction:column;justify-content:center;padding-left:10px;font-weight:800;font-size:18px;line-height:1.1}
+.sum small{font-size:12px;color:var(--dim);font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:8px}
+.cards button{min-height:42px;padding:0;border-radius:10px;font-weight:800;font-size:15px;background:#f3efe4;color:#1f2b26;font-variant-numeric:tabular-nums;transition:transform .08s}
+.cards button.neg{background:#141414;color:#ff9a8f;border:2px solid #3a3a3a}
+.cards button.undo{background:transparent;border:2px solid var(--line);color:var(--ink);font-size:18px}
+.cards button:active{transform:scale(.92)}
+.cards button[data-c]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1}
+.dots{display:flex;gap:2px;height:5px;align-items:center;font-size:9px;font-weight:800}
+.dots i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.cards button:disabled{opacity:.35}
+.neg-t{color:var(--dim);font-size:13px}
+</style>
+<main class="wrap hidden" id="play">
+  <div class="top"><b id="roundLbl">Bar 1</b><div class="row"><button class="ghost" id="undoBtn" disabled>Deshacer pago</button><button class="ghost" id="menuBtn">Menú</button></div></div>
+  <section class="bill">
+    <div class="bhead"><span class="lbl">La cuenta</span><div class="seg" role="group" aria-label="Modo de entrada"><button id="mInput" aria-pressed="true">Importe</button><button id="mCards" aria-pressed="false">Cartas</button></div></div>
+    <div class="total chalk" id="total">0 <small>€</small></div>
+    <div class="grid2">
+      <div id="foodIn"><label class="lbl" for="food">Tapas y extras (€)</label><input id="food" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+      <div id="foodCards" class="hidden"><span class="lbl">Tapas (cartas)</span><div class="sum" id="cardSum">0 €<small>0 cartas</small></div></div>
+      <div><span class="lbl">Vino 🍷</span>
+        <div class="wine"><div class="n" id="wineN">0<small>0 €</small></div><div class="ud"><button id="wPlus" aria-label="Añadir vino">▲</button><button id="wMinus" aria-label="Quitar vino">▼</button></div></div>
+      </div>
+    </div>
+    <div class="cards hidden" id="cardBtns"></div>
+    <p class="note">Vino por set de 5: 30 · 60 · 120 · 180 · 240 € (por confirmar).</p>
+  </section>
+
+  <style>
+  .phead{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px}
+  .phead h2{margin:0;font-size:17px}
+  .phead span{color:var(--dim);font-size:13px}
+  .players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pl{position:relative;background:var(--board);border:3px solid var(--line);border-radius:16px;padding:8px 4px 8px;text-align:center;transition:border-color .2s,transform .2s,background .2s}
+  .pl .face{font-size:38px;line-height:1.1;display:inline-block}
+  .pl .nm{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+  .pl .bal{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .4s}
+  .pl .bar{height:5px;background:#16201c;border-radius:6px;margin:4px 6px 0;overflow:hidden}
+  .pl .bar i{display:block;height:100%;background:var(--mus);border-radius:6px;transition:width .4s,background .4s}
+  .pl.low .bal{color:var(--amb)}.pl.low .bar i{background:var(--amb)}
+  .pl.crit .bal{color:var(--red)}.pl.crit .bar i{background:var(--red)}
+  .pl.crit .face{animation:sob 1.6s ease-in-out infinite}
+  .pl.sel{border-color:var(--mus);background:#33402f;transform:translateY(-3px)}
+  .pl.sel .face{animation:shake .35s linear infinite}
+  .pl.sel::after{content:"Paga";position:absolute;top:4px;right:4px;background:var(--mus);color:#1d1a10;font-size:11px;font-weight:800;border-radius:7px;padding:0 5px}
+  .fly{font-size:16px!important}
+  .pl.out{opacity:.5}
+  .fly{position:absolute;left:50%;top:40%;transform:translateX(-50%);font-weight:800;font-size:22px;color:var(--red);pointer-events:none;animation:fly 1.4s ease-out forwards;white-space:nowrap}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) translateX(-2px)}75%{transform:rotate(9deg) translateX(2px)}}
+  @keyframes sob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px) scale(.96)}}
+  @keyframes fly{0%{opacity:0;transform:translate(-50%,0)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-60px)}}
+  .paybar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+  .paybar div{max-width:640px;margin:0 auto}
+  .split{text-align:center;font-weight:700;color:var(--dim);margin-bottom:8px;min-height:24px}
+  .split b{color:var(--ink)}
+  .pay{width:100%;font-size:20px;min-height:58px}
+  .pay:disabled{opacity:.4;cursor:not-allowed}
+  </style>
+  <div class="phead"><h2>¿Quién paga?</h2><span>Toca para elegir</span></div>
+  <div class="players" id="players"></div>
+  <div class="paybar"><div><div class="split" id="split"></div><button class="btn pay" id="payBtn" disabled>Pagar</button></div></div>
+</main>
+
+<style>
+.over{position:fixed;inset:0;background:rgba(10,16,13,.82);display:grid;place-items:center;padding:16px;z-index:5}
+.over .card{width:min(460px,100%);text-align:center;animation:pop .4s ease-out}
+.over h2{margin:0 0 4px;font-size:40px;line-height:1.05;color:var(--mus)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:16px 0}
+.hero div{background:#1a2521;border-radius:18px;padding:12px 6px}
+.hero .f{font-size:56px;line-height:1.1}
+.hero b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero small{color:var(--dim)}
+.rank{list-style:none;padding:0;margin:0 0 16px;text-align:left}
+.rank li{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--line)}
+.rank li span:last-child{font-variant-numeric:tabular-nums;font-weight:800}
+.over .row button{flex:1}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+</style>
+<div class="over hidden" id="over" role="dialog" aria-modal="true" aria-labelledby="overT">
+  <div class="card">
+    <h2 class="chalk" id="overT">¡Fin de la noche!</h2>
+    <div class="hero" id="hero"></div>
+    <ul class="rank" id="rank"></ul>
+    <div class="row"><button class="btn" id="againBtn">Revancha</button><button class="ghost" id="newBtn">Nuevos jugadores</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const WINE=[0,30,60,120,180,240];
+const wineCost=n=>Math.floor(n/5)*240+WINE[n%5];
+const eur=n=>Math.round(n).toLocaleString('es-ES')+' €';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const defStart=n=>900+100*(Math.min(Math.max(n,3),8)-3);
+
+let S={names:[],start:1000,startTouched:false,players:[],food:0,wines:0,sel:[],round:1,hist:[],screen:'setup'};
+let busy=false;
+try{const s=JSON.parse(localStorage.getItem('laCuenta'));if(s&&s.names)S=s}catch(e){}
+S.mode=S.mode||'input';S.cards=S.cards||[];
+const DISH=[10,20,30,40,50,60,70,100],BURNT=[-10,-20,-30,-40,-50,-60,-70];
+const save=()=>{try{localStorage.setItem('laCuenta',JSON.stringify(S))}catch(e){}};
+
+/* ---------- setup ---------- */
+function renderSetup(){
+  $('plist').innerHTML=S.names.map((n,i)=>`<li><span>${esc(n)}</span><button data-r="${i}" aria-label="Quitar ${esc(n)}">✕</button></li>`).join('');
+  const k=S.names.length;
+  if(!S.startTouched)S.start=defStart(k);
+  $('startMoney').value=S.start;
+  $('pcount').textContent=k<3?`Añade de 3 a 8 jugadores (${k}/8).`:`${k} jugadores${k>=8?' · máximo alcanzado':''}.`;
+  $('startBtn').disabled=k<2||!(S.start>0);
+  $('pname').disabled=k>=8;
+  save();
+}
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('pname').value.trim();
+  if(!v||S.names.length>=8)return;
+  S.names.push(v);$('pname').value='';renderSetup();$('pname').focus();
+});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;S.names.splice(+b.dataset.r,1);renderSetup()});
+$('startMoney').addEventListener('input',e=>{S.start=Math.max(0,+e.target.value||0);S.startTouched=true;$('startBtn').disabled=S.names.length<2||!(S.start>0);save()});
+$('startBtn').addEventListener('click',()=>newGame());
+
+function newGame(){
+  S.players=S.names.map(n=>({name:n,money:S.start}));
+  Object.assign(S,{food:0,wines:0,cards:[],sel:[],round:1,hist:[],screen:'play'});
+  $('food').value='';show();
+}
+
+/* ---------- play ---------- */
+const cardSum=()=>S.cards.reduce((a,b)=>a+b,0);
+const food=()=>S.mode==='cards'?cardSum():(S.food||0);
+const raw=()=>food()+wineCost(S.wines);
+const total=()=>Math.max(0,raw());
+$('cardBtns').innerHTML=DISH.map(v=>`<button data-c="${v}" aria-label="Tapa de ${v} €">${v}<span class="dots"></span></button>`).join('')
+  +BURNT.map(v=>`<button class="neg" data-c="${v}" aria-label="Plato quemado ${v} €">${v}<span class="dots"></span></button>`).join('')
+  +`<button class="undo" id="cUndo" aria-label="Quitar última carta">↶</button>`;
+$('cardBtns').addEventListener('click',e=>{
+  if(busy)return;const b=e.target.closest('button');if(!b)return;
+  if(b.id==='cUndo')S.cards.pop();else S.cards.push(+b.dataset.c);
+  renderBill();save();
+});
+function setMode(m){S.mode=m;renderBill();save()}
+$('mInput').addEventListener('click',()=>setMode('input'));
+$('mCards').addEventListener('click',()=>setMode('cards'));
+function face(p,i){
+  if(p.money<=0)return'💀';
+  const r=p.money/S.start;
+  if(S.sel.includes(i))return r>.5?'😬':r>.25?'😰':'😱';
+  return r>.8?'😄':r>.6?'🙂':r>.4?'😐':r>.25?'😟':r>.1?'😰':'😭';
+}
+function tier(p){const r=p.money/S.start;return r<=.25?'crit':r<=.5?'low':''}
+function shares(){
+  const k=S.sel.length,t=total();if(!k||(!t&&raw()>=0))return[];
+  const each=Math.ceil(t/k);return S.sel.map(()=>each);
+}
+function renderBill(){
+  const cm=S.mode==='cards';
+  $('mInput').setAttribute('aria-pressed',!cm);$('mCards').setAttribute('aria-pressed',cm);
+  $('foodIn').classList.toggle('hidden',cm);$('foodCards').classList.toggle('hidden',!cm);$('cardBtns').classList.toggle('hidden',!cm);
+  const n=S.cards.length;
+  $('cardSum').innerHTML=`${eur(cardSum())}<small>${n} carta${n===1?'':'s'}</small>`;
+  $('cUndo').disabled=!n;
+  for(const b of document.querySelectorAll('#cardBtns [data-c]')){
+    const c=S.cards.filter(x=>x===+b.dataset.c).length;
+    b.querySelector('.dots').innerHTML=c>4?`<i></i>×${c}`:'<i></i>'.repeat(c);
+  }
+  $('total').innerHTML=`${total().toLocaleString('es-ES')} <small>€</small>${raw()<0?' <span class="neg-t">(negativa: no se paga)</span>':''}`;
+  $('wineN').innerHTML=`${S.wines}<small>${eur(wineCost(S.wines))}</small>`;
+  $('wMinus').disabled=S.wines<=0;
+  const k=S.sel.length,t=total(),sh=shares();
+  let txt='';
+  if(!t&&raw()>=0)txt=cm?'Añade cartas o vino':'Escribe el importe o añade vino';
+  else if(!k)txt='Elige quién paga';
+  else if(k===1)txt=`Paga <b>${esc(S.players[S.sel[0]].name)}</b>: <b>${eur(t)}</b>`;
+  else txt=`A medias entre ${k}: <b>${eur(sh[0])}</b> cada uno${sh[0]*k!==t?` <span>(redondeado, ${eur(sh[0]*k)})</span>`:''}`;
+  $('split').innerHTML=txt;
+  $('payBtn').disabled=busy||!sh.length;
+  $('roundLbl').textContent=`Bar ${S.round}`;
+  $('undoBtn').disabled=busy||!S.hist.length;
+}
+function renderPlayers(){
+  $('players').innerHTML=S.players.map((p,i)=>{
+    const pct=Math.max(0,Math.min(100,p.money/S.start*100));
+    return `<button class="pl ${tier(p)} ${S.sel.includes(i)?'sel':''}" data-i="${i}" aria-pressed="${S.sel.includes(i)}">
+      <span class="face">${face(p,i)}</span><div class="nm">${esc(p.name)}</div>
+      <div class="bal" data-b="${i}">${eur(p.money)}</div><div class="bar"><i style="width:${pct}%"></i></div></button>`}).join('');
+}
+function renderPlay(){renderPlayers();renderBill();save()}
+
+$('food').addEventListener('input',e=>{S.food=Math.max(0,+e.target.value||0);renderBill();save()});
+$('wPlus').addEventListener('click',()=>{S.wines++;renderBill();save()});
+$('wMinus').addEventListener('click',()=>{if(S.wines>0)S.wines--;renderBill();save()});
+$('players').addEventListener('click',e=>{
+  if(busy)return;const b=e.target.closest('[data-i]');if(!b)return;
+  const i=+b.dataset.i,at=S.sel.indexOf(i);
+  at<0?S.sel.push(i):S.sel.splice(at,1);renderPlay();
+});
+
+$('payBtn').addEventListener('click',()=>{
+  const sh=shares();if(!sh.length||busy)return;
+  busy=true;
+  const before=S.players.map(p=>p.money);
+  S.hist.push({before,food:S.food,wines:S.wines,cards:[...S.cards],sel:[...S.sel],round:S.round});
+  const payers=[...S.sel];
+  payers.forEach((i,k)=>{
+    const card=document.querySelector(`.pl[data-i="${i}"]`);
+    const f=document.createElement('span');f.className='fly';f.textContent='−'+eur(sh[k]);card.appendChild(f);
+  });
+  const after=before.map((m,i)=>{const k=payers.indexOf(i);return k<0?m:m-sh[k]});
+  renderBill();
+  const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:1300;
+  const step=now=>{
+    const q=Math.min(1,(now-t0)/D),e=1-Math.pow(1-q,3);
+    payers.forEach(i=>{const el=document.querySelector(`[data-b="${i}"]`);if(el)el.textContent=eur(before[i]+(after[i]-before[i])*e)});
+    if(q<1)return requestAnimationFrame(step);
+    S.players.forEach((p,i)=>p.money=after[i]);
+    Object.assign(S,{food:0,wines:0,cards:[],sel:[]});S.round++;$('food').value='';
+    busy=false;renderPlay();
+    if(S.players.some(p=>p.money<=0))setTimeout(endGame,500);
+  };
+  requestAnimationFrame(step);
+});
+
+$('undoBtn').addEventListener('click',()=>{
+  const h=S.hist.pop();if(!h||busy)return;
+  S.players.forEach((p,i)=>p.money=h.before[i]);
+  Object.assign(S,{food:h.food,wines:h.wines,cards:h.cards||[],sel:h.sel,round:h.round,screen:'play'});
+  $('food').value=h.food||'';$('over').classList.add('hidden');renderPlay();
+});
+$('menuBtn').addEventListener('click',()=>{S.screen='setup';show()});
+
+/* ---------- end ---------- */
+function endGame(){
+  S.screen='over';save();
+  const order=S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.money-a.money);
+  const best=order[0].money,winners=order.filter(p=>p.money===best),losers=order.filter(p=>p.money<=0);
+  const names=a=>a.map(p=>esc(p.name)).join(' y ');
+  $('hero').innerHTML=`<div><div class="f">🏆</div><b>${names(winners)}</b><small>Gana con ${eur(best)}</small></div>
+    <div><div class="f">💀</div><b>${names(losers)}</b><small>Se ha arruinado</small></div>`;
+  $('rank').innerHTML=order.map((p,k)=>`<li><span>${k+1}. ${esc(p.name)}</span><span style="color:${p.money<=0?'var(--red)':'inherit'}">${eur(p.money)}</span></li>`).join('');
+  $('over').classList.remove('hidden');$('againBtn').focus();
+}
+$('againBtn').addEventListener('click',()=>{$('over').classList.add('hidden');newGame()});
+$('newBtn').addEventListener('click',()=>{$('over').classList.add('hidden');S.screen='setup';show()});
+
+function show(){
+  const play=S.screen!=='setup';
+  $('setup').classList.toggle('hidden',play);$('play').classList.toggle('hidden',!play);
+  if(play){$('food').value=S.food||'';renderPlay();if(S.screen==='over')endGame()}else renderSetup();
+}
+show();
+}
+</script>
+</body>
+</html>
